@@ -44,3 +44,5 @@ celerybeat.pid
 *.pot
 .ipynb_checkpoints
 .python-version
+# Local AI runtime state
+.atl/
