@@ -44,5 +44,6 @@ New file at `{{RUNBOOKS_DIR}}/<slug>.md` following `templates/runbook-template.m
 
 ## References
 
+- `../_shared/medha-call-convention.md` — shared `medha_add` invocation shape (owner/title/description).
 - `templates/runbook-template.md` — full runbook frontmatter + body structure.
 - `references/best-practices.md` — best practices, anti-patterns, worked example.

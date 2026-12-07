@@ -51,5 +51,6 @@ Markdown report per `references/report-format.md` printed in the conversation (I
 
 ## References
 
+- `../_shared/medha-call-convention.md` — shared `medha_add` invocation shape (owner/title/description).
 - `references/review-agents.md` — the 4 review agents' focus areas, false-positive guidelines, and the 0-100 scoring rubric.
 - `references/report-format.md` — exact Markdown report template.

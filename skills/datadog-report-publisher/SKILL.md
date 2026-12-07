@@ -56,6 +56,7 @@ Caller-facing return: `{"markdown_path": "<absolute path>"}` plus the 2-line `Pu
 
 ## References
 
+- `../_shared/medha-call-convention.md` — shared `medha_add` invocation shape (owner/title/description).
 - `../../docs/triage-architecture.md` — ops/ folder taxonomy, frontmatter contract, promotion pipeline.
 - `../datadog-triage/SKILL.md`, `../datadog-service-health/SKILL.md`, `../datadog-logs-analyzer/SKILL.md`, `../datadog-metrics-investigator/SKILL.md` — the four callers of this publisher.
 - `../create-runbook/SKILL.md` — promotion target when a pattern repeats >= 2 times.

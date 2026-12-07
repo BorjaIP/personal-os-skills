@@ -50,5 +50,6 @@ Markdown report saved to `{{K8S_ANALYSES_DIR}}/<YYYY-MM-DD>-<namespace>-<pod-sel
 
 ## References
 
+- `../_shared/medha-call-convention.md` — shared `medha_add` invocation shape (owner/title/description).
 - `templates/report-template.md` — full report structure (frontmatter, Executive Summary through Learning Points, Related).
 - `references/best-practices.md` — best practices, worked example, dependencies, notes.

@@ -72,6 +72,7 @@ Markdown report (from `templates/report-template.md`) at `{{K8S_COST_ANALYSES_DI
 
 ## References
 
+- `../_shared/medha-call-convention.md` — shared `medha_add` invocation shape (owner/title/description).
 - `templates/report-template.md` — full report structure, filename/storage rules, patch snippet format.
 - `references/datadog-queries.md` — per-container Datadog query catalogue (Step 5) and inventory commands.
 - `references/edge-cases.md` — DaemonSets, init containers, sidecars, multi-container pods, missing requests/limits.
