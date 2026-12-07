@@ -1,5 +1,5 @@
 ---
-name: meeting-notes-enhance
+name: meet
 description: 'Trigger: "enhance my meeting notes", "structure this meeting", a .md file in meetings/notes/. Turns raw notes (plus the Whisper transcript if present) into Summary, Decisions, Action Items, Open Questions and Raw Notes.'
 license: Apache-2.0
 metadata:
@@ -9,7 +9,7 @@ metadata:
 
 ## Activation Contract
 
-Load when the user asks to "enhance", "structure", or "clean up" meeting notes; a `.md` file under `meetings/notes/` with freeform notes is provided; a recording was just stopped (`meet stop`) and the note was auto-created with raw content; or the user explicitly invokes `meeting-notes-enhance` with a file path. Note path defaults to `{{OBSIDIAN_VAULT}}/meetings/notes/YYYY-MM-DD-slug.md`; ask for it if not provided and not inferable.
+Load when the user asks to "enhance", "structure", or "clean up" meeting notes; a `.md` file under `meetings/notes/` with freeform notes is provided; a recording was just stopped (`meet stop`) and the note was auto-created with raw content; or the user explicitly invokes `meet` with a file path. Note path defaults to `{{OBSIDIAN_VAULT}}/meetings/notes/YYYY-MM-DD-slug.md`; ask for it if not provided and not inferable.
 
 ## Hard Rules
 
@@ -46,4 +46,5 @@ The note file at its original path is overwritten in place: original frontmatter
 
 ## References
 
+- `../_shared/medha-call-convention.md` — shared `medha_add` invocation shape (owner/title/description).
 - `references/section-rules.md` — per-section formatting rules, final file layout, and a full worked example.

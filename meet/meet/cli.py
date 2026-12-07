@@ -108,7 +108,7 @@ def cmd_stop(
 
     typer.echo(
         f"\nOpen {note_path.name} in Obsidian, add your notes, "
-        "then ask Claude to run the `meeting-notes-enhance` skill."
+        "then ask Claude to run the `meet` skill."
     )
 
 
