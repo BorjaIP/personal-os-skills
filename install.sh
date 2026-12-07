@@ -357,10 +357,7 @@ install_skill() { # $1=src_dir $2=dest_root $3=skill_name
     if [[ "$FORCE" -eq 1 ]]; then
       run "rm -rf \"$dest\""
     else
-      # A rendered copy must always be refreshed (re-run is the user's intent)
-      if [[ "$needs_render" -eq 1 && ! -L "$dest" ]]; then
-        run "rm -rf \"$dest\""
-      elif [[ -L "$dest" ]] && [[ "$(readlink "$dest")" == "$src" ]]; then
+      if [[ -L "$dest" ]] && [[ "$(readlink "$dest")" == "$src" ]]; then
         info "  - $name already linked, skipping"
         return
       else

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -22,7 +23,10 @@ def is_recording() -> bool:
 def current_state() -> dict | None:
     if not _STATE_FILE.exists():
         return None
-    return json.loads(_STATE_FILE.read_text())
+    try:
+        return json.loads(_STATE_FILE.read_text())
+    except (json.JSONDecodeError, OSError):
+        return None
 
 
 def start(slug: str) -> dict:
@@ -65,12 +69,25 @@ def stop() -> dict:
         raise RuntimeError("No active recording. Start one with `meet start <slug>`.")
 
     pid = state["pid"]
+    import signal
+    import os
+
     try:
-        import signal
-        import os
         os.kill(pid, signal.SIGTERM)
     except ProcessLookupError:
         pass  # already died
+    else:
+        for _ in range(50):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.1)
+        else:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
     _STATE_FILE.unlink(missing_ok=True)
     return state

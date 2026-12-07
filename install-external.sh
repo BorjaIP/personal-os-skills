@@ -57,13 +57,17 @@ catalog_rows() {
 
 # installed | missing | unknown (for '*' entries) based on the skills directories of detected harnesses.
 status_of() { # $1=skills column
-  local first dirs=() id skills_dir
+  local names=() name id skills_dir
   [[ "$1" == "*" ]] && { printf 'unknown'; return; }
-  first="${1%%,*}"
+  IFS=',' read -r -a names <<< "$1"
   # "Universal" agents (Cursor, Gemini CLI, Codex, ...) share ~/.agents/skills.
-  [[ -e "$HOME/.agents/skills/$first" ]] && { printf 'installed'; return; }
+  for name in "${names[@]}"; do
+    [[ -e "$HOME/.agents/skills/$name" ]] && { printf 'installed'; return; }
+  done
   while IFS='|' read -r id skills_dir; do
-    [[ -e "$skills_dir/$first" ]] && { printf 'installed'; return; }
+    for name in "${names[@]}"; do
+      [[ -e "$skills_dir/$name" ]] && { printf 'installed'; return; }
+    done
   done < <(detected_harnesses)
   printf 'missing'
 }

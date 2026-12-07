@@ -379,9 +379,9 @@ install_pi() {
   info "Installing Pi (https://pi.dev)..."
   if [[ "$PLATFORM" == "macos" ]] && has_command brew; then
     # Pi distributes via its own installer; brew is not available yet.
-    run_cmd curl -fsSL https://pi.dev/install.sh \| sh
+    run_cmd bash -c "curl -fsSL https://pi.dev/install.sh | sh"
   else
-    run_cmd curl -fsSL https://pi.dev/install.sh \| sh
+    run_cmd bash -c "curl -fsSL https://pi.dev/install.sh | sh"
   fi
   ok "Pi installed."
 }
