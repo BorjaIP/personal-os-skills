@@ -64,7 +64,6 @@ CONFIG_FILE="$CONFIG_DIR/config.env"
 INSTALL_CLAUDE=1
 INSTALL_CURSOR=1
 INSTALL_PI=1
-MODE="copy"        # copy only; symlinks were removed on purpose
 ACTION="install"   # install | uninstall
 DRY_RUN=0
 FORCE=0
@@ -104,7 +103,6 @@ while [[ $# -gt 0 ]]; do
     --enable)      shift; ENABLE_HARNESSES="${1:-}" ;;
     --skip)        shift; SKIP_HARNESSES="${1:-}" ;;
     --no-pi)       SKIP_HARNESSES="${SKIP_HARNESSES:+$SKIP_HARNESSES,}pi" ;;
-    --copy)        MODE="copy" ;;
     --uninstall)   ACTION="uninstall" ;;
     --dry-run)     DRY_RUN=1 ;;
     --force)       FORCE=1 ;;
@@ -154,7 +152,7 @@ detect_targets() {
 
   if [[ ${#TARGETS[@]} -eq 0 ]]; then
     warn "No supported harness detected; nothing to install."
-    warn "Use --enable <harness> to force one: $(python3 "$REPO_ROOT/scripts/harness_install.py" detect >/dev/null; echo antigravity, cursor, hermes)"
+    warn "Force one with --enable <harness> (antigravity, cursor, hermes)."
     exit 0
   fi
   local t
@@ -707,7 +705,6 @@ if [[ "$ACTION" == "install" ]]; then
 fi
 
 info "Repo root: $REPO_ROOT"
-info "Mode:      $MODE"
 info "Action:    $ACTION"
 [[ "$DRY_RUN" -eq 1 ]] && info "Dry run:   yes"
 
