@@ -77,7 +77,7 @@ def is_title_case(text):
 
 def scan(text):
     body = CODE_FENCE.sub("", text)
-    body = INLINE_CODE.sub("", body)
+    body = INLINE_CODE.sub("code", body)
     # A lone em dash as a table cell means "not applicable", not a prose dash.
     body = "\n".join(l for l in body.split("\n") if not re.search(r"\|\s*\u2014\s*\|", l))
     low = body.lower()
