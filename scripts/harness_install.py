@@ -56,13 +56,21 @@ def skill_hash(path):
     return h.hexdigest()[:16]
 
 
+def has_placeholders(path):
+    for f in path.rglob("*"):
+        if f.is_file() and "{{" in f.read_text(errors="ignore"):
+            return True
+    return False
+
+
 def repo_skills():
+    """name -> hash, or None for skills that install.sh renders per machine."""
     out = {}
     if not SKILLS.is_dir():
         return out
     for d in sorted(SKILLS.iterdir()):
         if d.is_dir() and (d / "SKILL.md").is_file() and d.name != "_shared":
-            out[d.name] = skill_hash(d)
+            out[d.name] = None if has_placeholders(d) else skill_hash(d)
     return out
 
 
@@ -112,7 +120,7 @@ def plan():
         for name, digest in skills.items():
             if name not in present:
                 actions.append({"op": "install", "dest": dest, "skill": name, "harnesses": harnesses})
-            elif present[name] != digest:
+            elif digest is not None and present[name] != digest:
                 actions.append({"op": "update", "dest": dest, "skill": name, "harnesses": harnesses})
         for name in installed:
             if name not in skills:
@@ -134,7 +142,7 @@ def apply():
             if dst.exists():
                 shutil.rmtree(dst)
             shutil.copytree(SKILLS / name, dst)
-            entry[name] = digest
+            entry[name] = digest or "rendered"
             done += 1
             print(f"  copy {name} -> {dst}")
         for stale in [n for n in entry if n not in skills]:
