@@ -179,7 +179,7 @@ cd ~/projects/personal-os-skills
 
 The installer will (optionally) prompt for your Obsidian vault path. If you answer, skills that generate analyses (k8s, datadog, sentry, incidents, runbooks) will land their artefacts under `<vault>/ops/<source>/` directly. If you skip it, they fall back to `./docs/error_analyses/` relative to CWD as before.
 
-Configuration is persisted in `~/.config/personal-os-skills/config.env` and reused on subsequent runs. In a terminal the installer asks which families to install and saves the answer in `~/.config/personal-os-skills/skills.env`. Without a terminal (an agent, CI, or `--no-prompt`) it refuses to install everything by default: pass `--family`, `--skip-family`, `--skill` or `--all`.
+Configuration is persisted in `~/.config/personal-os-skills/config.env` and reused on subsequent runs. The selection (families, `--skip-family`, `--skip-skill`) is saved in `~/.config/personal-os-skills/skills.env`, which is what lets a home machine skip Kubernetes and Datadog while a work machine installs everything: same repo, different profile per machine. Without a terminal (an agent, CI, or `--no-prompt`) it refuses to install everything by default: pass `--family`, `--skip-family`, `--skill` or `--all`.
 
 Relevant options:
 
@@ -192,6 +192,7 @@ Relevant options:
 ./install.sh --list                   # lists skills grouped by family (kubernetes, datadog, ops, engineering, productivity, harness)
 ./install.sh --family ops,productivity   # installs only those families
 ./install.sh --skip-family datadog,kubernetes  # installs everything except those families
+./install.sh --skip-skill meet      # drop one skill; saved per machine
 ./install.sh --skill run,meet         # installs only those skills
 ./install.sh --all                    # ignores the saved selection
 ./install.sh --claude-only            # installs only into ~/.claude/skills

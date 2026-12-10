@@ -29,6 +29,7 @@
 #   ./install.sh --list                # print skills grouped by family and exit
 #   ./install.sh --family a,b          # install only these families
 #   ./install.sh --skip-family a,b     # install everything except these families
+#   ./install.sh --skip-skill x,y      # drop individual skills; persisted per machine
 #   ./install.sh --skill x,y           # install only these skills
 #   ./install.sh --all                 # ignore the saved selection, install everything
 
@@ -77,8 +78,11 @@ LIST_ONLY=0
 OPT_ALL=0
 OPT_FAMILIES=""
 OPT_SKIP_FAMILIES=""
+OPT_SKIP_SKILLS=""
 OPT_SKILLS=""
 SKILL_FAMILIES=""   # saved selection ("all" or comma-separated families)
+SKILL_SKIP=""       # saved skill exclusions, per machine
+SKILL_SKIP_FAMILIES=""  # saved family exclusions, per machine
 SKILLS_CONFIG_FILE="$CONFIG_DIR/skills.env"
 
 color() { if [[ -t 1 ]]; then printf "\033[%sm%s\033[0m" "$1" "$2"; else printf "%s" "$2"; fi; }
@@ -112,6 +116,7 @@ while [[ $# -gt 0 ]]; do
     --all)         OPT_ALL=1 ;;
     --family)      shift; OPT_FAMILIES="${1:-}" ;;
     --skip-family) shift; OPT_SKIP_FAMILIES="${1:-}" ;;
+    --skip-skill)  shift; OPT_SKIP_SKILLS="${OPT_SKIP_SKILLS:+$OPT_SKIP_SKILLS,}${1:-}" ;;
     --skill)       shift; OPT_SKILLS="${1:-}" ;;
     -h|--help)     usage 0 ;;
     *)             err "Unknown argument: $1"; usage 1 ;;
@@ -400,6 +405,8 @@ install_skill() { # $1=src_dir $2=dest_root $3=skill_name
     run "cp -R \"$src\" \"$dest\""
     info "  + copied     $name -> $dest"
   fi
+  # Provenance marker: lets the installer remove its own copies and nothing else.
+  run "touch \"$dest/.personal-os-skill\""
 }
 
 uninstall_skill() { # $1=dest_root $2=skill_name $3=expected_src
@@ -550,10 +557,14 @@ skill_family() { # $1=skill name
 in_list() { case ",$2," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 
 skill_selected() { # $1=skill name
-  local fam wanted
+  local fam wanted skips
   fam="$(skill_family "$1")"
+  local skips skip_fams
+  skips="$OPT_SKIP_SKILLS${OPT_SKIP_SKILLS:+${SKILL_SKIP:+,}}$SKILL_SKIP"
+  skip_fams="$OPT_SKIP_FAMILIES${OPT_SKIP_FAMILIES:+${SKILL_SKIP_FAMILIES:+,}}$SKILL_SKIP_FAMILIES"
   if [[ -n "$OPT_SKILLS" ]]; then in_list "$1" "$OPT_SKILLS"; return; fi
-  if [[ -n "$OPT_SKIP_FAMILIES" ]] && in_list "$fam" "$OPT_SKIP_FAMILIES"; then return 1; fi
+  if [[ -n "$skips" ]] && in_list "$1" "$skips"; then return 1; fi
+  if [[ -n "$skip_fams" ]] && in_list "$fam" "$skip_fams"; then return 1; fi
   wanted="$OPT_FAMILIES"
   [[ -z "$wanted" && "$OPT_ALL" -eq 0 ]] && wanted="$SKILL_FAMILIES"
   [[ -z "$wanted" || "$wanted" == "all" ]] || in_list "$fam" "$wanted"
@@ -603,7 +614,7 @@ save_skill_selection() {
     return
   fi
   mkdir -p "$CONFIG_DIR"
-  printf '# Managed by personal-os-skills/install.sh\nSKILL_FAMILIES="%s"\n' "$SKILL_FAMILIES" > "$SKILLS_CONFIG_FILE"
+  printf '# Managed by personal-os-skills/install.sh\nSKILL_FAMILIES="%s"\nSKILL_SKIP="%s"\nSKILL_SKIP_FAMILIES="%s"\n' "$SKILL_FAMILIES" "${OPT_SKIP_SKILLS:-$SKILL_SKIP}" "${OPT_SKIP_FAMILIES:-$SKILL_SKIP_FAMILIES}" > "$SKILLS_CONFIG_FILE"
   info "Saved skill selection to $SKILLS_CONFIG_FILE"
 }
 
@@ -641,7 +652,7 @@ select_skills() {
   validate_selection
 
   local has_flags=0
-  [[ -n "$OPT_FAMILIES$OPT_SKIP_FAMILIES$OPT_SKILLS" || "$OPT_ALL" -eq 1 ]] && has_flags=1
+  [[ -n "$OPT_FAMILIES$OPT_SKIP_FAMILIES$OPT_SKILLS$OPT_SKIP_SKILLS" || "$OPT_ALL" -eq 1 ]] && has_flags=1
 
   if [[ "$has_flags" -eq 0 && "$PROMPT" -eq 1 && -t 0 && ( -z "$SKILL_FAMILIES" || "$RECONFIGURE" -eq 1 ) ]]; then
     prompt_skill_families
@@ -653,6 +664,12 @@ select_skills() {
     echo "    Families: $(present_families | tr '\n' ' ')" >&2
     echo "    Details:  ./install.sh --list" >&2
     exit 2
+  fi
+
+  # Persist an explicit selection so plain ./install.sh replays it on this machine.
+  if [[ "$has_flags" -eq 1 && -z "$OPT_SKILLS" ]]; then
+    SKILL_FAMILIES="${OPT_FAMILIES:-all}"
+    save_skill_selection
   fi
 }
 
@@ -709,7 +726,16 @@ for skill_path in "${SKILLS[@]}"; do
   fi
 
   if [[ "$ACTION" == "install" ]]; then
-    skill_selected "$skill_name" || continue
+    if ! skill_selected "$skill_name"; then
+      for t in "${TARGETS[@]}"; do
+        stale="${t%%$'\t'*}/$skill_name"
+        if [[ -f "$stale/.personal-os-skill" ]]; then
+          run "rm -rf \"$stale\""
+          info "  - removed    $stale (not selected here)"
+        fi
+      done
+      continue
+    fi
     info "Installing $skill_name"
     for t in "${TARGETS[@]}"; do
       install_skill "$skill_path" "${t%%$'\t'*}" "$skill_name"
