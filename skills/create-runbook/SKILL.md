@@ -3,6 +3,7 @@ name: create-runbook
 description: 'Trigger: same failure seen two or more times, "create a runbook", "promote this to a runbook", on-call procedure for a known failure. Promotes triage notes in ops/<source>/ into a runbook under ops/runbooks/.'
 license: Apache-2.0
 metadata:
+  family: ops
   author: "BorjaIP"
   version: "1.0"
 ---

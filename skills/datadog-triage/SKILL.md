@@ -3,6 +3,7 @@ name: datadog-triage
 description: 'Trigger: "triage this incident", "triage service X", "something is wrong in Datadog", "investigate this alert/monitor", "triage this Datadog URL". Default entry point: delegates to datadog-* sub-skills, writes one report to ops/datadog/triage/.'
 license: Apache-2.0
 metadata:
+  family: datadog
   author: "BorjaIP"
   version: "1.0"
 ---

@@ -3,6 +3,7 @@ name: run
 description: 'Trigger: "run", "run my prompt", "ejecuta mi prompt", /run. Executes the latest active prompt from the project PROMPTS.md in the Obsidian vault as if typed in chat, then strikes it through.'
 license: Apache-2.0
 metadata:
+  family: productivity
   author: "BorjaIP"
   version: "1.0"
 ---

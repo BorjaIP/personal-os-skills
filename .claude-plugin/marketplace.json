@@ -124,6 +124,24 @@
       "skills": [
         "./skills/meet"
       ]
+    },
+    {
+      "name": "repo-standards-skill",
+      "description": "House rules for any repo: no comments unless asked, everything under src/, 300-line cap, folders by product vocabulary, and the lint or import tooling that enforces each rule in TypeScript, Python, Go and Rust.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/repo-standards"
+      ]
+    },
+    {
+      "name": "anti-slop-writing-skill",
+      "description": "Write-time rules against AI prose: no comma before and, no em dashes, no inflated significance or signposting, plus a checker that counts the mechanical tells per format.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/anti-slop-writing"
+      ]
     }
   ]
 }

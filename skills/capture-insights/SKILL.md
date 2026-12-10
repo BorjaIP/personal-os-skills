@@ -3,6 +3,7 @@ name: capture-insights
 description: 'Trigger: "capture", "save this to obsidian", "remember this in my vault", /capture. Extracts engineering insights from the conversation and writes them to topic notes in the Obsidian vault after user confirmation.'
 license: Apache-2.0
 metadata:
+  family: productivity
   author: "BorjaIP"
   version: "1.0"
 ---

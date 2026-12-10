@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
-# Install personal skills into Claude Code, Cursor and/or Pi user-level skill directories.
+# Install personal skills into every agent harness detected on this machine.
 #
-# Skills can contain {{PLACEHOLDER}} tokens. When any file inside a skill contains
-# placeholders, the whole skill directory is rendered (copied with substitutions)
-# into the destination instead of being symlinked, so the shipped SKILL.md is
-# customised for this machine (e.g. Obsidian paths).
+# Targets come from harnesses.json: one row per harness, and several harnesses
+# can share one directory (Pi and Codex both read ~/.agents/skills). Every
+# install is a copy, never a symlink, so no harness depends on this repo
+# living at a fixed path. Skills with {{PLACEHOLDER}} tokens are rendered
+# during the copy.
 #
 # Usage:
 #   ./install.sh                       # interactive install, prompts for Obsidian paths
-#   ./install.sh --claude-only         # only install into ~/.claude/skills
-#   ./install.sh --cursor-only         # only install into ~/.cursor/skills
-#   ./install.sh --pi-only             # only install into ~/.agents/skills (Pi)
-#   ./install.sh --copy                # copy instead of symlink (even when no placeholders)
+#   ./install.sh --detect              # which harnesses are here, and where they read skills
+#   ./install.sh --plan                # what would change, touching nothing
+#   ./install.sh --diff                # repo vs installed; exit 1 on drift
+#   ./install.sh --prune               # remove skills the repo no longer ships
+#   ./install.sh --claude-only         # only ~/.claude/skills
+#   ./install.sh --cursor-only         # only ~/.cursor/skills
+#   ./install.sh --pi-only             # only ~/.agents/skills (Pi + Codex)
+#   ./install.sh --hermes-only         # only ~/.hermes/skills/personal-os
+#   ./install.sh --enable antigravity  # force a harness the detector cannot see
+#   ./install.sh --skip cursor         # ignore a harness even if present
 #   ./install.sh --uninstall           # remove entries installed by this script
 #   ./install.sh --dry-run             # show actions without performing them
 #   ./install.sh --force               # overwrite existing entries without prompting
@@ -22,6 +29,8 @@
 #   ./install.sh --list                # print skills grouped by family and exit
 #   ./install.sh --family a,b          # install only these families
 #   ./install.sh --skip-family a,b     # install everything except these families
+#   ./install.sh --skip-skill x,y      # drop individual skills; persisted per machine
+#   ./install.sh --external ponytail   # third-party skills from external/catalog.tsv
 #   ./install.sh --skill x,y           # install only these skills
 #   ./install.sh --all                 # ignore the saved selection, install everything
 
@@ -29,6 +38,11 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$REPO_ROOT/skills"
+
+case "${1:-}" in
+  --detect|--plan|--diff|--prune)
+    exec python3 "$REPO_ROOT/scripts/harness_install.py" "${1#--}" "${@:2}" ;;
+esac
 
 CLAUDE_DEST="$HOME/.claude/skills"
 # Personal Cursor skills live under ~/.cursor/skills/ (user scope).
@@ -38,13 +52,19 @@ CURSOR_DEST="$HOME/.cursor/skills"
 # Pi reads from the Agent Skills shared location used by several harnesses.
 PI_DEST="$HOME/.agents/skills"
 
+# Destinations are discovered from harnesses.json through
+# scripts/harness_install.py, so adding a harness is one row, not a new flag.
+TARGETS=()          # each entry is "dest<TAB>harness,harness"
+ONLY_HARNESSES=""   # comma list from --claude-only / --pi-only / --hermes-only
+ENABLE_HARNESSES=""
+SKIP_HARNESSES=""
+
 CONFIG_DIR="$HOME/.config/personal-os-skills"
 CONFIG_FILE="$CONFIG_DIR/config.env"
 
 INSTALL_CLAUDE=1
 INSTALL_CURSOR=1
 INSTALL_PI=1
-MODE="symlink"     # symlink | copy
 ACTION="install"   # install | uninstall
 DRY_RUN=0
 FORCE=0
@@ -56,10 +76,14 @@ CLI_OPS_DIR=""
 
 LIST_ONLY=0
 OPT_ALL=0
+OPT_EXTERNAL=""   # third-party ids from external/catalog.tsv
 OPT_FAMILIES=""
 OPT_SKIP_FAMILIES=""
+OPT_SKIP_SKILLS=""
 OPT_SKILLS=""
 SKILL_FAMILIES=""   # saved selection ("all" or comma-separated families)
+SKILL_SKIP=""       # saved skill exclusions, per machine
+SKILL_SKIP_FAMILIES=""  # saved family exclusions, per machine
 SKILLS_CONFIG_FILE="$CONFIG_DIR/skills.env"
 
 color() { if [[ -t 1 ]]; then printf "\033[%sm%s\033[0m" "$1" "$2"; else printf "%s" "$2"; fi; }
@@ -74,11 +98,13 @@ usage() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --claude-only) INSTALL_CURSOR=0; INSTALL_PI=0 ;;
-    --cursor-only) INSTALL_CLAUDE=0; INSTALL_PI=0 ;;
-    --pi-only)     INSTALL_CLAUDE=0; INSTALL_CURSOR=0 ;;
-    --no-pi)       INSTALL_PI=0 ;;
-    --copy)        MODE="copy" ;;
+    --claude-only) ONLY_HARNESSES="${ONLY_HARNESSES:+$ONLY_HARNESSES,}claude-code" ;;
+    --cursor-only) ONLY_HARNESSES="${ONLY_HARNESSES:+$ONLY_HARNESSES,}cursor" ;;
+    --pi-only)     ONLY_HARNESSES="${ONLY_HARNESSES:+$ONLY_HARNESSES,}pi" ;;
+    --hermes-only) ONLY_HARNESSES="${ONLY_HARNESSES:+$ONLY_HARNESSES,}hermes" ;;
+    --enable)      shift; ENABLE_HARNESSES="${1:-}" ;;
+    --skip)        shift; SKIP_HARNESSES="${1:-}" ;;
+    --no-pi)       SKIP_HARNESSES="${SKIP_HARNESSES:+$SKIP_HARNESSES,}pi" ;;
     --uninstall)   ACTION="uninstall" ;;
     --dry-run)     DRY_RUN=1 ;;
     --force)       FORCE=1 ;;
@@ -90,7 +116,9 @@ while [[ $# -gt 0 ]]; do
     --all)         OPT_ALL=1 ;;
     --family)      shift; OPT_FAMILIES="${1:-}" ;;
     --skip-family) shift; OPT_SKIP_FAMILIES="${1:-}" ;;
+    --skip-skill)  shift; OPT_SKIP_SKILLS="${OPT_SKIP_SKILLS:+$OPT_SKIP_SKILLS,}${1:-}" ;;
     --skill)       shift; OPT_SKILLS="${1:-}" ;;
+    --external)    shift; OPT_EXTERNAL="${OPT_EXTERNAL:+$OPT_EXTERNAL,}${1:-}" ;;
     -h|--help)     usage 0 ;;
     *)             err "Unknown argument: $1"; usage 1 ;;
   esac
@@ -113,26 +141,30 @@ harness_present() { # $1=cli binary  $2=user config dir
   command -v "$1" >/dev/null 2>&1 || [[ -d "$2" ]]
 }
 
-detect_harnesses() {
-  if [[ "$INSTALL_CLAUDE" -eq 1 ]] && ! harness_present claude "$HOME/.claude"; then
-    INSTALL_CLAUDE=0
-    info "Claude Code not detected: skipping $CLAUDE_DEST"
-  fi
-  if [[ "$INSTALL_CURSOR" -eq 1 ]] && ! harness_present cursor-agent "$HOME/.cursor"; then
-    INSTALL_CURSOR=0
-    info "Cursor not detected: skipping $CURSOR_DEST"
-  fi
-  if [[ "$INSTALL_PI" -eq 1 ]] && ! harness_present pi "$HOME/.pi"; then
-    INSTALL_PI=0
-    info "Pi not detected: skipping $PI_DEST"
-  fi
-  if [[ "$INSTALL_CLAUDE" -eq 0 && "$INSTALL_CURSOR" -eq 0 && "$INSTALL_PI" -eq 0 ]]; then
+# Ask the registry which directories this machine should receive.
+detect_targets() {
+  local args=(targets)
+  [[ -n "$ONLY_HARNESSES"   ]] && args+=(--only "$ONLY_HARNESSES")
+  [[ -n "$ENABLE_HARNESSES" ]] && args+=(--enable "$ENABLE_HARNESSES")
+  [[ -n "$SKIP_HARNESSES"   ]] && args+=(--skip "$SKIP_HARNESSES")
+
+  local line
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && TARGETS+=("$line")
+  done < <(python3 "$REPO_ROOT/scripts/harness_install.py" "${args[@]}")
+
+  if [[ ${#TARGETS[@]} -eq 0 ]]; then
     warn "No supported harness detected; nothing to install."
+    warn "Force one with --enable <harness> (antigravity, cursor, hermes)."
     exit 0
   fi
+  local t
+  for t in "${TARGETS[@]}"; do
+    info "target ${t#*$'\t'} -> ${t%%$'\t'*}"
+  done
 }
 
-[[ "$ACTION" == "install" && "$LIST_ONLY" -eq 0 ]] && detect_harnesses
+[[ "$ACTION" == "install" && "$LIST_ONLY" -eq 0 ]] && detect_targets
 
 # ---------------------------------------------------------------------------
 # Configuration (Obsidian paths)
@@ -370,13 +402,46 @@ install_skill() { # $1=src_dir $2=dest_root $3=skill_name
   if [[ "$needs_render" -eq 1 ]]; then
     render_skill_dir "$src" "$dest"
     info "  + rendered   $name -> $dest (placeholders substituted)"
-  elif [[ "$MODE" == "symlink" ]]; then
-    run "ln -s \"$src\" \"$dest\""
-    info "  + symlinked  $name -> $dest"
   else
     run "cp -R \"$src\" \"$dest\""
     info "  + copied     $name -> $dest"
   fi
+  # Provenance marker: "repo" copies are the ones prune may remove.
+  run "printf repo > \"$dest/.personal-os-skill\""
+}
+
+install_external() { # $1=id from external/catalog.tsv columns: id source skills license description skip
+  local id="$1" row src skills skip cache sha name t dest hs h sdir
+  row="$(awk -F'\t' -v id="$id" '$1==id' "$REPO_ROOT/external/catalog.tsv")"
+  if [[ -z "$row" ]]; then warn "  - external '$id' is not in external/catalog.tsv"; return; fi
+  src="$(cut -f2 <<<"$row")"; skills="$(cut -f3 <<<"$row")"; skip="$(cut -f6 <<<"$row")"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/personal-os-skills/external/$id"
+  if [[ -d "$cache/.git" ]]; then
+    run "git -C \"$cache\" fetch -q --depth 1 origin && git -C \"$cache\" reset -q --hard FETCH_HEAD"
+  else
+    run "git clone -q --depth 1 \"https://github.com/$src\" \"$cache\""
+  fi
+  sha="$(git -C "$cache" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  [[ "$skills" == "*" ]] && skills="$(cd "$cache/skills" 2>/dev/null && ls -d */ | tr -d / | paste -sd,)"
+  info "External $id ($src @ $sha): $skills"
+  for name in ${skills//,/ }; do
+    sdir="$cache/skills"; [[ -d "$sdir/$name" ]] || sdir="$cache"
+    if [[ ! -f "$sdir/$name/SKILL.md" ]]; then warn "  - $id has no skill '$name'"; continue; fi
+    for t in "${TARGETS[@]}"; do
+      dest="${t%%$'\t'*}"; hs="${t#*$'\t'}"
+      for h in ${hs//,/ }; do
+        [[ -n "$skip" ]] && in_list "$h" "$skip" && continue 2
+      done
+      if [[ -e "$dest/$name" && "$FORCE" -ne 1 ]]; then
+        warn "  - $dest/$name exists; use --force to overwrite"
+        continue
+      fi
+      run "rm -rf \"$dest/$name\""
+      run "cp -R \"$sdir/$name\" \"$dest/$name\""
+      run "printf 'external %s %s' \"$id\" \"$sha\" > \"$dest/$name/.personal-os-skill\""
+      info "  + external   $name -> $dest"
+    done
+  done
 }
 
 uninstall_skill() { # $1=dest_root $2=skill_name $3=expected_src
@@ -510,26 +575,25 @@ EOF
 # Skill selection (families)
 # ---------------------------------------------------------------------------
 
-FAMILY_ORDER=(kubernetes datadog ops productivity harness other)
+FAMILY_ORDER=(kubernetes datadog ops engineering productivity harness other)
 
-skill_family() { # $1=skill name
-  case "$1" in
-    k8s-*)          echo kubernetes ;;
-    datadog-*)      echo datadog ;;
-    create-runbook) echo ops ;;
-    meet|capture-insights|run|second-opinion) echo productivity ;;
-    stack-updater)  echo harness ;;
-    *)              echo other ;;
-  esac
+skill_family() { # $1=skill name; the family lives in the skill's own frontmatter
+  local md="$SKILLS_SRC/$1/SKILL.md" fam=""
+  [[ -f "$md" ]] && fam="$(awk -F': *' '/^  family:/ {gsub(/["'"'"']/, "", $2); print $2; exit}' "$md")"
+  echo "${fam:-other}"
 }
 
 in_list() { case ",$2," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 
 skill_selected() { # $1=skill name
-  local fam wanted
+  local fam wanted skips
   fam="$(skill_family "$1")"
+  local skips skip_fams
+  skips="$OPT_SKIP_SKILLS${OPT_SKIP_SKILLS:+${SKILL_SKIP:+,}}$SKILL_SKIP"
+  skip_fams="$OPT_SKIP_FAMILIES${OPT_SKIP_FAMILIES:+${SKILL_SKIP_FAMILIES:+,}}$SKILL_SKIP_FAMILIES"
   if [[ -n "$OPT_SKILLS" ]]; then in_list "$1" "$OPT_SKILLS"; return; fi
-  if [[ -n "$OPT_SKIP_FAMILIES" ]] && in_list "$fam" "$OPT_SKIP_FAMILIES"; then return 1; fi
+  if [[ -n "$skips" ]] && in_list "$1" "$skips"; then return 1; fi
+  if [[ -n "$skip_fams" ]] && in_list "$fam" "$skip_fams"; then return 1; fi
   wanted="$OPT_FAMILIES"
   [[ -z "$wanted" && "$OPT_ALL" -eq 0 ]] && wanted="$SKILL_FAMILIES"
   [[ -z "$wanted" || "$wanted" == "all" ]] || in_list "$fam" "$wanted"
@@ -579,7 +643,7 @@ save_skill_selection() {
     return
   fi
   mkdir -p "$CONFIG_DIR"
-  printf '# Managed by personal-os-skills/install.sh\nSKILL_FAMILIES="%s"\n' "$SKILL_FAMILIES" > "$SKILLS_CONFIG_FILE"
+  printf '# Managed by personal-os-skills/install.sh\nSKILL_FAMILIES="%s"\nSKILL_SKIP="%s"\nSKILL_SKIP_FAMILIES="%s"\n' "$SKILL_FAMILIES" "${OPT_SKIP_SKILLS:-$SKILL_SKIP}" "${OPT_SKIP_FAMILIES:-$SKILL_SKIP_FAMILIES}" > "$SKILLS_CONFIG_FILE"
   info "Saved skill selection to $SKILLS_CONFIG_FILE"
 }
 
@@ -617,7 +681,7 @@ select_skills() {
   validate_selection
 
   local has_flags=0
-  [[ -n "$OPT_FAMILIES$OPT_SKIP_FAMILIES$OPT_SKILLS" || "$OPT_ALL" -eq 1 ]] && has_flags=1
+  [[ -n "$OPT_FAMILIES$OPT_SKIP_FAMILIES$OPT_SKILLS$OPT_SKIP_SKILLS" || "$OPT_ALL" -eq 1 ]] && has_flags=1
 
   if [[ "$has_flags" -eq 0 && "$PROMPT" -eq 1 && -t 0 && ( -z "$SKILL_FAMILIES" || "$RECONFIGURE" -eq 1 ) ]]; then
     prompt_skill_families
@@ -629,6 +693,12 @@ select_skills() {
     echo "    Families: $(present_families | tr '\n' ' ')" >&2
     echo "    Details:  ./install.sh --list" >&2
     exit 2
+  fi
+
+  # Persist an explicit selection so plain ./install.sh replays it on this machine.
+  if [[ "$has_flags" -eq 1 && -z "$OPT_SKILLS" ]]; then
+    SKILL_FAMILIES="${OPT_FAMILIES:-all}"
+    save_skill_selection
   fi
 }
 
@@ -666,13 +736,17 @@ configure
 bootstrap_ops_tree
 bootstrap_meetings_tree
 
+if [[ -n "$OPT_EXTERNAL" && "$ACTION" == "install" ]]; then
+  for id in ${OPT_EXTERNAL//,/ }; do install_external "$id"; done
+  exit 0
+fi
+
 if [[ "$ACTION" == "install" ]]; then
   info "Skills to install ([x] = selected)"
   print_catalog marks
 fi
 
 info "Repo root: $REPO_ROOT"
-info "Mode:      $MODE"
 info "Action:    $ACTION"
 [[ "$DRY_RUN" -eq 1 ]] && info "Dry run:   yes"
 
@@ -685,16 +759,25 @@ for skill_path in "${SKILLS[@]}"; do
   fi
 
   if [[ "$ACTION" == "install" ]]; then
-    skill_selected "$skill_name" || continue
+    if ! skill_selected "$skill_name"; then
+      for t in "${TARGETS[@]}"; do
+        stale="${t%%$'\t'*}/$skill_name"
+        if [[ -f "$stale/.personal-os-skill" ]]; then
+          run "rm -rf \"$stale\""
+          info "  - removed    $stale (not selected here)"
+        fi
+      done
+      continue
+    fi
     info "Installing $skill_name"
-    [[ "$INSTALL_CLAUDE" -eq 1 ]] && install_skill "$skill_path" "$CLAUDE_DEST" "$skill_name"
-    [[ "$INSTALL_CURSOR" -eq 1 ]] && install_skill "$skill_path" "$CURSOR_DEST" "$skill_name"
-    [[ "$INSTALL_PI" -eq 1 ]] && install_skill "$skill_path" "$PI_DEST" "$skill_name"
+    for t in "${TARGETS[@]}"; do
+      install_skill "$skill_path" "${t%%$'\t'*}" "$skill_name"
+    done
   else
     info "Uninstalling $skill_name"
-    [[ "$INSTALL_CLAUDE" -eq 1 ]] && uninstall_skill "$CLAUDE_DEST" "$skill_name" "$skill_path"
-    [[ "$INSTALL_CURSOR" -eq 1 ]] && uninstall_skill "$CURSOR_DEST" "$skill_name" "$skill_path"
-    [[ "$INSTALL_PI" -eq 1 ]] && uninstall_skill "$PI_DEST" "$skill_name" "$skill_path"
+    for t in "${TARGETS[@]}"; do
+      uninstall_skill "${t%%$'\t'*}" "$skill_name" "$skill_path"
+    done
   fi
 done
 

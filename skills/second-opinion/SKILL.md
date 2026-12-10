@@ -3,6 +3,7 @@ name: second-opinion
 description: 'Trigger: "review what the agent did", "second opinion on these commits", "validate agent work", "review agent changes", /second-opinion. Reviews a git diff, commit range or PR for bugs, intent drift and CLAUDE.md violations.'
 license: Apache-2.0
 metadata:
+  family: productivity
   author: "BorjaIP"
   version: "1.0"
 ---

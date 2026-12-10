@@ -4,6 +4,10 @@ A personal collection of skills for any coding agent — [Claude Code](https://d
 
 > Inspired by [ArtemXTech/personal-os-skills](https://github.com/ArtemXTech/personal-os-skills).
 
+## Third-party skills
+
+`external/catalog.tsv` is a Brewfile: one row per repository whose skills you use, with the skills to take, the license and the harnesses to leave alone. `--external <id>` clones the repo into `~/.cache/personal-os-skills/external/<id>`, copies the skills into every detected harness and writes `.personal-os-skill` with `external <id> <sha>` so provenance and version are visible. This repo never edits those skills.
+
 ## Context
 
 I'm an AI Data Platform Engineer working across DevOps, MLOps, and LLMOps. This repo works together with [**pkm**](https://github.com/BorjaIP/pkm) (my Obsidian vault / Second Brain) and [**opstoolkit**](https://github.com/BorjaIP/opstoolkit) (reusable infra templates) — skills generate artifacts, the vault captures them, and the toolkit provides the boilerplate for the infrastructure work that comes out of it.
@@ -31,6 +35,10 @@ These skills are the bridge. They connect the tools I use daily (Kubernetes, Jen
 
 ### Ops
 - **[create-runbook](skills/create-runbook/)** — Promote related triage notes into a reusable runbook, backlink sources and flip status to resolved
+
+### Engineering
+- **[repo-standards](skills/repo-standards/)** — House rules for any repo: no comments unless asked, everything under `src/`, 300-line cap, folders by product vocabulary, and the lint or import tooling that enforces each rule in TypeScript, Python, Go and Rust
+- **[anti-slop-writing](skills/anti-slop-writing/)** — Write-time rules against AI prose for posts, READMEs, reports and tweets, plus `scripts/check_prose.py` to count the mechanical tells
 
 ### Productivity
 - **[meet](skills/meet/)** — Record meetings, transcribe with Whisper, create Obsidian notes, AI-enhance into structured reports
@@ -165,7 +173,7 @@ When you open a repository in T3 Code for the first time, run `/sdd-init` from t
 
 > To choose harness tools and skills in one place, use `./setup.sh` (see [Setup](#setup)). `install.sh` below handles skills only.
 
-Installs the skills you choose, grouped by family (`kubernetes`, `datadog`, `ops`, `productivity`, `harness`), and integrates them with your Obsidian vault if you want. It only installs into harnesses it detects (Claude Code: `claude` or `~/.claude`; Cursor: `cursor-agent` or `~/.cursor`) and reports the ones it skips. Skills without placeholders are installed as **symlinks** (changes in the repo are reflected automatically); skills with placeholders are rendered as a **customised copy** for this machine.
+Installs the skills you choose, grouped by family (`kubernetes`, `datadog`, `ops`, `engineering`, `productivity`, `harness`), into every harness it detects on this machine. The targets come from `harnesses.json`, one row per harness, so several harnesses can share a directory: Pi and Codex both read `~/.agents/skills`, and Antigravity reads `~/.gemini/config/skills`. Every install is a **copy**, never a symlink; skills with placeholders are rendered during the copy.
 
 ```bash
 git clone https://github.com/<your-user>/personal-os-skills.git ~/projects/personal-os-skills
@@ -175,7 +183,7 @@ cd ~/projects/personal-os-skills
 
 The installer will (optionally) prompt for your Obsidian vault path. If you answer, skills that generate analyses (k8s, datadog, sentry, incidents, runbooks) will land their artefacts under `<vault>/ops/<source>/` directly. If you skip it, they fall back to `./docs/error_analyses/` relative to CWD as before.
 
-Configuration is persisted in `~/.config/personal-os-skills/config.env` and reused on subsequent runs. In a terminal the installer asks which families to install and saves the answer in `~/.config/personal-os-skills/skills.env`. Without a terminal (an agent, CI, or `--no-prompt`) it refuses to install everything by default: pass `--family`, `--skip-family`, `--skill` or `--all`.
+Configuration is persisted in `~/.config/personal-os-skills/config.env` and reused on subsequent runs. The selection (families, `--skip-family`, `--skip-skill`) is saved in `~/.config/personal-os-skills/skills.env`, which is what lets a home machine skip Kubernetes and Datadog while a work machine installs everything: same repo, different profile per machine. Without a terminal (an agent, CI, or `--no-prompt`) it refuses to install everything by default: pass `--family`, `--skip-family`, `--skill` or `--all`.
 
 Relevant options:
 
@@ -185,14 +193,16 @@ Relevant options:
 ./install.sh --reconfigure            # re-runs the prompt even if config already exists
 ./install.sh --vault ~/pkm/pkm        # non-interactive vault
 ./install.sh --ops-dir ~/pkm/pkm/ops  # non-interactive ops dir
-./install.sh --list                   # lists skills grouped by family (kubernetes, datadog, ops, productivity, harness)
+./install.sh --list                   # lists skills grouped by family (kubernetes, datadog, ops, engineering, productivity, harness)
 ./install.sh --family ops,productivity   # installs only those families
 ./install.sh --skip-family datadog,kubernetes  # installs everything except those families
+./install.sh --skip-skill meet      # drop one skill; saved per machine
+./install.sh --external ponytail    # third-party skills, from external/catalog.tsv
 ./install.sh --skill run,meet         # installs only those skills
 ./install.sh --all                    # ignores the saved selection
 ./install.sh --claude-only            # installs only into ~/.claude/skills
 ./install.sh --cursor-only            # installs only into ~/.cursor/skills
-./install.sh --copy                   # copy instead of symlink (for skills without placeholders)
+./install.sh --hermes-only            # installs only into ~/.hermes/skills/personal-os
 ./install.sh --uninstall              # removes previously installed entries
 ./install.sh --dry-run                # shows what it would do without touching anything
 ./install.sh --force                  # overwrites existing entries
@@ -202,14 +212,30 @@ Default paths:
 
 - Claude Code (user scope): `~/.claude/skills/<skill>/SKILL.md`
 - Cursor (user scope):      `~/.cursor/skills/<skill>/SKILL.md`
+- Hermes Agent:             `~/.hermes/skills/personal-os/<skill>`
 - Obsidian ops tree:        `<vault>/ops/{k8s,datadog,sentry,incidents,runbooks}/`
 - Obsidian meetings tree:   `<vault>/meetings/{notes,transcriptions}/`
 - Obsidian template:        `<vault>/templates/meeting.md`
 - Raycast scripts:          `~/Library/Application Support/Raycast/scripts/`
 
+### Harness detection
+
+`harnesses.json` declares where each harness reads skills. Nothing is installed into a harness that is not on the machine, which is why the same repo produces different targets at home and at work.
+
+```bash
+./install.sh --detect              # which harnesses are here, and their target directory
+./install.sh --plan                # what would change, touching nothing
+./install.sh --diff                # repo vs installed; exit 1 on drift
+./install.sh --prune               # remove skills the repo no longer ships
+./install.sh --enable antigravity  # force a harness the detector cannot see
+./install.sh --skip cursor         # ignore one even if present
+```
+
+Hermes lands under `~/.hermes/skills/personal-os/`: one category for the whole collection keeps its per-turn skill index flat. Installed state is recorded with a hash per skill in `~/.config/personal-os-skills/state.json`, which is what makes `--diff` and `--prune` work without a symlink to inspect.
+
 > **Note**: do NOT use `~/.cursor/skills-cursor/` for personal skills — that path is reserved by Cursor for automatically managed skills.
 
-**Important**: if you edit a SKILL.md that contains placeholders, re-run `./install.sh` to re-render the installed copy (a symlink is not enough).
+**Important**: if you edit a SKILL.md, re-run `./install.sh` to refresh the installed copies. `./install.sh --diff` tells you which ones are stale.
 
 ### Option 2 — Claude Code plugin marketplace
 

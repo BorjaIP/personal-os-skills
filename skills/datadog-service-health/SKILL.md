@@ -3,6 +3,7 @@ name: datadog-service-health
 description: 'Trigger: "check the health of service X", "is service X degraded?", "investigate latency / errors in service X", "APM triage for service X", or as a sub-step of incident triage. Read-only; writes a report to ops/datadog/triage/.'
 license: Apache-2.0
 metadata:
+  family: datadog
   author: "BorjaIP"
   version: "1.0"
 ---

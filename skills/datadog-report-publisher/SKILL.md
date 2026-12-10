@@ -3,6 +3,7 @@ name: datadog-report-publisher
 description: 'Trigger: final step of any Datadog triage skill (triage, service-health, logs-analyzer, metrics-investigator). Publishes the finding as Markdown in ops/datadog/triage/ with live Datadog deep-links; never writes to Datadog.'
 license: Apache-2.0
 metadata:
+  family: datadog
   author: "BorjaIP"
   version: "1.0"
 ---

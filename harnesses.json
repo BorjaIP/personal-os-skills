@@ -1,0 +1,78 @@
+[
+  {
+    "name": "claude-code",
+    "bin": [
+      "claude"
+    ],
+    "dirs": [
+      "~/.claude"
+    ],
+    "skills": "~/.claude/skills",
+    "note": "Skills native, one folder per skill"
+  },
+  {
+    "name": "pi",
+    "bin": [
+      "pi"
+    ],
+    "dirs": [
+      "~/.agents"
+    ],
+    "skills": "~/.agents/skills",
+    "note": "Shared with Codex and Antigravity workspaces"
+  },
+  {
+    "name": "codex",
+    "bin": [
+      "codex"
+    ],
+    "dirs": [
+      "~/.codex"
+    ],
+    "skills": "~/.agents/skills",
+    "note": "Reads ~/.agents/skills, so it shares Pi's target instead of duplicating it"
+  },
+  {
+    "name": "opencode",
+    "bin": [
+      "opencode"
+    ],
+    "dirs": [
+      "~/.config/opencode"
+    ],
+    "skills": "~/.config/opencode/skills",
+    "note": "Global skills, OpenCode-native layout"
+  },
+  {
+    "name": "antigravity",
+    "bin": [
+      "agy",
+      "antigravity"
+    ],
+    "dirs": [],
+    "skills": "~/.gemini/config/skills",
+    "note": "Global skills under ~/.gemini/config/skills; also loads ~/.gemini/AGENTS.md"
+  },
+  {
+    "name": "cursor",
+    "bin": [
+      "cursor-agent"
+    ],
+    "dirs": [
+      "~/.cursor"
+    ],
+    "skills": "~/.cursor/skills",
+    "note": "Never ~/.cursor/skills-cursor"
+  },
+  {
+    "name": "hermes",
+    "bin": [
+      "hermes"
+    ],
+    "dirs": [
+      "~/.hermes"
+    ],
+    "skills": "~/.hermes/skills/personal-os",
+    "note": "One category folder keeps the per-turn index flat"
+  }
+]
