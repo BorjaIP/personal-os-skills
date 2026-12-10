@@ -3,6 +3,7 @@ name: anti-slop-writing
 description: 'Trigger: "write a post", "draft this", "README", "report", "tweet", "does this sound like AI". Write-time rules against AI prose: no comma before and, no em dashes, no inflated significance, no signposting, plus a checker that counts the mechanical tells.'
 license: Apache-2.0
 metadata:
+  family: engineering
   author: "BorjaIP"
   version: "1.0"
 ---

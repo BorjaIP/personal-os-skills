@@ -3,6 +3,7 @@ name: datadog-metrics-investigator
 description: 'Trigger: "investigate metric X spike", "why did Y metric change", "analyse Z metric by tag", "is metric W healthy", saturation, capacity or Cloud Cost metrics. Also the metrics step of incident triage. Read-only; report goes to ops/datadog/triage/.'
 license: Apache-2.0
 metadata:
+  family: datadog
   author: "BorjaIP"
   version: "1.0"
 ---

@@ -3,6 +3,7 @@ name: stack-updater
 description: "Trigger: check updates, update my stack, update skills, update gentle-ai, outdated tools, actualizar mi stack. Report available updates for bootstrap tools and this repo's skills, apply them on approval."
 license: Apache-2.0
 metadata:
+  family: harness
   author: "BorjaIP"
   version: "1.1"
 ---

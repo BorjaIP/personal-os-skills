@@ -3,6 +3,7 @@ name: repo-standards
 description: 'Trigger: "repo rules", "no comments", "split this file", "folder structure", "imports between folders". Applies the house rules for any repo: no comments unless asked, everything under src/, 300-line cap, folders by product vocabulary, and the lint or import tooling that enforces each rule in TypeScript, Python, Go and Rust.'
 license: Apache-2.0
 metadata:
+  family: engineering
   author: "BorjaIP"
   version: "1.0"
 ---

@@ -542,16 +542,10 @@ EOF
 
 FAMILY_ORDER=(kubernetes datadog ops engineering productivity harness other)
 
-skill_family() { # $1=skill name
-  case "$1" in
-    k8s-*)          echo kubernetes ;;
-    datadog-*)      echo datadog ;;
-    create-runbook) echo ops ;;
-    repo-standards|anti-slop-writing) echo engineering ;;
-    meet|capture-insights|run|second-opinion) echo productivity ;;
-    stack-updater)  echo harness ;;
-    *)              echo other ;;
-  esac
+skill_family() { # $1=skill name; the family lives in the skill's own frontmatter
+  local md="$SKILLS_SRC/$1/SKILL.md" fam=""
+  [[ -f "$md" ]] && fam="$(awk -F': *' '/^  family:/ {gsub(/["'"'"']/, "", $2); print $2; exit}' "$md")"
+  echo "${fam:-other}"
 }
 
 in_list() { case ",$2," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }

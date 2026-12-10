@@ -3,6 +3,7 @@ name: datadog-logs-analyzer
 description: 'Trigger: "investigate logs for X", "what errors are there in service X", "find log pattern Y", "aggregate logs by Z", "top errors in staging/prod". Also a sub-step of incident or service-health triage. Read-only; report goes to ops/datadog/triage/.'
 license: Apache-2.0
 metadata:
+  family: datadog
   author: "BorjaIP"
   version: "1.0"
 ---

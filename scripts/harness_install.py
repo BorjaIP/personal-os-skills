@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 
@@ -50,10 +51,28 @@ def save_state(state):
 
 def skill_hash(path):
     h = hashlib.sha256()
-    for f in sorted(p for p in path.rglob("*") if p.is_file()):
+    for f in sorted(p for p in path.rglob("*") if p.is_file() and p.name != ".personal-os-skill"):
         h.update(str(f.relative_to(path)).encode())
         h.update(f.read_bytes())
     return h.hexdigest()[:16]
+
+
+def skill_family(path):
+    m = re.search(r"^\s+family:\s*[\"']?([\w-]+)", (path / "SKILL.md").read_text(errors="ignore"), re.M)
+    return m.group(1) if m else "other"
+
+
+def selection():
+    """The per-machine profile install.sh saves in skills.env."""
+    env = STATE.parent / "skills.env"
+    skip, skip_fam = set(), set()
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith("SKILL_SKIP="):
+                skip = {x for x in line.split("=", 1)[1].strip('"').split(",") if x}
+            elif line.startswith("SKILL_SKIP_FAMILIES="):
+                skip_fam = {x for x in line.split("=", 1)[1].strip('"').split(",") if x}
+    return skip, skip_fam
 
 
 def has_placeholders(path):
@@ -68,9 +87,13 @@ def repo_skills():
     out = {}
     if not SKILLS.is_dir():
         return out
+    skip, skip_fam = selection()
     for d in sorted(SKILLS.iterdir()):
-        if d.is_dir() and (d / "SKILL.md").is_file() and d.name != "_shared":
-            out[d.name] = None if has_placeholders(d) else skill_hash(d)
+        if not (d.is_dir() and (d / "SKILL.md").is_file() and d.name != "_shared"):
+            continue
+        if d.name in skip or skill_family(d) in skip_fam:
+            continue
+        out[d.name] = None if has_placeholders(d) else skill_hash(d)
     return out
 
 

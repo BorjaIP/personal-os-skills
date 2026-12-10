@@ -3,6 +3,7 @@ name: meet
 description: 'Trigger: "enhance my meeting notes", "structure this meeting", a .md file in meetings/notes/. Turns raw notes (plus the Whisper transcript if present) into Summary, Decisions, Action Items, Open Questions and Raw Notes.'
 license: Apache-2.0
 metadata:
+  family: productivity
   author: "BorjaIP"
   version: "1.0"
 ---

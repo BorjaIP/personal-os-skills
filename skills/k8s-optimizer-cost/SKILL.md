@@ -3,6 +3,7 @@ name: k8s-optimizer-cost
 description: 'Trigger: optimize cost, reduce waste, right-size pods/jobs, over/under-provisioning, requests/limits vs actual usage, namespace cost-savings report. Uses 7-day Datadog metrics and policy-driven recommendations.'
 license: Apache-2.0
 metadata:
+  family: kubernetes
   author: "BorjaIP"
   version: "2.0"
 ---

@@ -3,6 +3,7 @@ name: k8s-error-analyzer
 description: 'Trigger: troubleshoot pods, analyze Kubernetes errors, investigate pod failures, what is wrong with my app in k8s. Reads pod logs and events (pod name or label selector) and writes an error analysis report.'
 license: Apache-2.0
 metadata:
+  family: kubernetes
   author: "BorjaIP"
   version: "1.0"
 ---
