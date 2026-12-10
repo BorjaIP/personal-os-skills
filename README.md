@@ -169,7 +169,7 @@ When you open a repository in T3 Code for the first time, run `/sdd-init` from t
 
 > To choose harness tools and skills in one place, use `./setup.sh` (see [Setup](#setup)). `install.sh` below handles skills only.
 
-Installs the skills you choose, grouped by family (`kubernetes`, `datadog`, `ops`, `engineering`, `productivity`, `harness`), and integrates them with your Obsidian vault if you want. It only installs into harnesses it detects (Claude Code: `claude` or `~/.claude`; Cursor: `cursor-agent` or `~/.cursor`) and reports the ones it skips. Skills without placeholders are installed as **symlinks** (changes in the repo are reflected automatically); skills with placeholders are rendered as a **customised copy** for this machine.
+Installs the skills you choose, grouped by family (`kubernetes`, `datadog`, `ops`, `engineering`, `productivity`, `harness`), into every harness it detects on this machine. The targets come from `harnesses.json`, one row per harness, so several harnesses can share a directory: Pi and Codex both read `~/.agents/skills`, and Antigravity reads `~/.gemini/config/skills`. Every install is a **copy**, never a symlink; skills with placeholders are rendered during the copy.
 
 ```bash
 git clone https://github.com/<your-user>/personal-os-skills.git ~/projects/personal-os-skills
@@ -196,7 +196,7 @@ Relevant options:
 ./install.sh --all                    # ignores the saved selection
 ./install.sh --claude-only            # installs only into ~/.claude/skills
 ./install.sh --cursor-only            # installs only into ~/.cursor/skills
-./install.sh --copy                   # copy instead of symlink (for skills without placeholders)
+./install.sh --hermes-only            # installs only into ~/.hermes/skills/personal-os
 ./install.sh --uninstall              # removes previously installed entries
 ./install.sh --dry-run                # shows what it would do without touching anything
 ./install.sh --force                  # overwrites existing entries
@@ -206,28 +206,30 @@ Default paths:
 
 - Claude Code (user scope): `~/.claude/skills/<skill>/SKILL.md`
 - Cursor (user scope):      `~/.cursor/skills/<skill>/SKILL.md`
-- Hermes Agent:             `~/.hermes/skills/personal-os/<skill>` (symlink, see below)
+- Hermes Agent:             `~/.hermes/skills/personal-os/<skill>`
 - Obsidian ops tree:        `<vault>/ops/{k8s,datadog,sentry,incidents,runbooks}/`
 - Obsidian meetings tree:   `<vault>/meetings/{notes,transcriptions}/`
 - Obsidian template:        `<vault>/templates/meeting.md`
 - Raycast scripts:          `~/Library/Application Support/Raycast/scripts/`
 
-### Hermes Agent
+### Harness detection
 
-Hermes loads every directory under `~/.hermes/skills` that contains a `SKILL.md`, so the same repo can feed it with symlinks:
+`harnesses.json` declares where each harness reads skills. Nothing is installed into a harness that is not on the machine, which is why the same repo produces different targets at home and at work.
 
 ```bash
-./install-hermes.sh                 # every skill except _shared
-./install-hermes.sh repo-standards  # only these
-./install-hermes.sh --copy          # copy instead of symlink
-./install-hermes.sh --uninstall     # remove what it installed
+./install.sh --detect              # which harnesses are here, and their target directory
+./install.sh --plan                # what would change, touching nothing
+./install.sh --diff                # repo vs installed; exit 1 on drift
+./install.sh --prune               # remove skills the repo no longer ships
+./install.sh --enable antigravity  # force a harness the detector cannot see
+./install.sh --skip cursor         # ignore one even if present
 ```
 
-They land under `~/.hermes/skills/personal-os/`, one category for the whole collection, so the per-turn skill index stays one line per skill instead of a family tree.
+Hermes lands under `~/.hermes/skills/personal-os/`: one category for the whole collection keeps its per-turn skill index flat. Installed state is recorded with a hash per skill in `~/.config/personal-os-skills/state.json`, which is what makes `--diff` and `--prune` work without a symlink to inspect.
 
 > **Note**: do NOT use `~/.cursor/skills-cursor/` for personal skills — that path is reserved by Cursor for automatically managed skills.
 
-**Important**: if you edit a SKILL.md that contains placeholders, re-run `./install.sh` to re-render the installed copy (a symlink is not enough).
+**Important**: if you edit a SKILL.md, re-run `./install.sh` to refresh the installed copies. `./install.sh --diff` tells you which ones are stale.
 
 ### Option 2 — Claude Code plugin marketplace
 
