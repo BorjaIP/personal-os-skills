@@ -1,176 +1,50 @@
 ---
-name: meeting-notes-enhance
+name: meet
 description: 'Trigger: "enhance my meeting notes", "structure this meeting", a .md file in meetings/notes/. Turns raw notes (plus the Whisper transcript if present) into Summary, Decisions, Action Items, Open Questions and Raw Notes.'
+license: Apache-2.0
+metadata:
+  author: "BorjaIP"
+  version: "1.0"
 ---
 
-# Meeting Notes Enhance
+## Activation Contract
 
-Turns sparse bullet-point meeting notes (optionally combined with a Whisper transcript) into a clean, structured Obsidian note. The enhancement runs in-place: the original file is overwritten with the structured version, preserving all YAML frontmatter.
+Load when the user asks to "enhance", "structure", or "clean up" meeting notes; a `.md` file under `meetings/notes/` with freeform notes is provided; a recording was just stopped (`meet stop`) and the note was auto-created with raw content; or the user explicitly invokes `meet` with a file path. Note path defaults to `{{OBSIDIAN_VAULT}}/meetings/notes/YYYY-MM-DD-slug.md`; ask for it if not provided and not inferable.
 
-## When to Use
+## Hard Rules
 
-Apply this skill when **any** of the following is true:
+- Never modify the YAML frontmatter in any way — preserve it exactly, character-for-character.
+- Never invent action items, decisions, or owners not mentioned in the notes or transcript.
+- Never omit the `## Raw Notes` section — it must always be present, verbatim, unedited.
+- Never put `[[wikilinks]]` in frontmatter; never modify or remove wikilinks present in the raw notes — they must appear verbatim in `## Raw Notes`.
+- Never re-summarize the transcript verbatim — extract meaning, not words.
+- Never skip an auto-detected transcription — always incorporate it when found.
+- Write in English unless the original notes are in another language, in which case match that language throughout all sections.
 
-1. The user asks to "enhance", "structure", or "clean up" meeting notes.
-2. A `.md` file under `meetings/notes/` has been provided and contains freeform notes.
-3. The user just stopped a recording (`meet stop`) and the note was auto-created with raw content.
-4. The user explicitly invokes `meeting-notes-enhance` with a file path.
+## Decision Gates
 
-## Inputs
+| Situation | Action |
+|-----------|--------|
+| All five enhanced sections (`## Summary`, `## Decisions`, `## Action Items`, `## Open Questions`, `## Raw Notes`) already present | Warn the user, ask whether to re-enhance or abort |
+| Note body has a `[[meetings/transcriptions/...]]` wikilink | Derive the transcription path from it |
+| No wikilink, but `{{OBSIDIAN_VAULT}}/meetings/transcriptions/YYYY-MM-DD-slug.md` exists | Read it and incorporate it |
+| No transcription found either way | Enhance from the raw notes alone |
+| No decisions / action items / open questions found | Write `None recorded.` (decisions, action items) or `None.` (open questions) in that section |
 
-Collect from the user or infer from context:
+## Execution Steps
 
-1. **Note path** (required): path to the `.md` meeting note to enhance. Typically `{{OBSIDIAN_VAULT}}/meetings/notes/YYYY-MM-DD-slug.md`.
-2. **Transcription path** (optional, auto-detected): path to the paired transcription `.md` at `{{OBSIDIAN_VAULT}}/meetings/transcriptions/YYYY-MM-DD-slug.md`. If the note contains a wikilink like `[[meetings/transcriptions/YYYY-MM-DD-slug]]`, derive the transcription path from it.
+1. Read the note file in full; split YAML frontmatter (preserve exactly) from body (raw input). Apply the "already enhanced" Decision Gates row if applicable.
+2. Resolve and read the transcription per the Decision Gates table, if any.
+3. Produce the five sections in order (Summary, Decisions, Action Items, Open Questions, Raw Notes) per `references/section-rules.md`, applying the Hard Rules (language, no invention, wikilinks untouched).
+4. Reconstruct the file as original frontmatter + newline + the five sections (see `references/section-rules.md` for the exact final layout), overwriting the original note file.
+5. If the note's `project:` frontmatter value matches an existing Medha project slug, call `medha_add(owner="me", title=<action item text>, description=<enhanced note path> + action item)` once per Action Item that has no explicitly named owner (no `— @name` suffix), cross-linking the note path. If no matching Medha project exists, skip silently — never force-create one.
+6. Report: confirmation + path, one-line summary (e.g. "3 action items, 1 decision, 2 open questions"), note if it was already enhanced and is being re-enhanced, and which action items (if any) got a Medha task.
 
-If the note path is not provided and the user has not specified a file, ask for it.
+## Output Contract
 
-## Workflow
+The note file at its original path is overwritten in place: original frontmatter unchanged, followed by `## Summary`, `## Decisions`, `## Action Items`, `## Open Questions`, `## Raw Notes` (verbatim original body). Final chat report: path, one-line item counts, re-enhancement note if applicable, Medha hook outcome.
 
-### Step 1 — Read the note
+## References
 
-Read the note file in full. Identify:
-- **YAML frontmatter** (between `---` delimiters at the top) — must be preserved exactly, character-for-character.
-- **Body** — everything after the closing `---`. This is the raw input.
-
-Check if the body already has the enhanced sections (`## Summary`, `## Decisions`, `## Action Items`, `## Open Questions`, `## Raw Notes`). If all five sections are present, warn the user and ask whether to re-enhance or abort.
-
-### Step 2 — Read the transcription (if available)
-
-Check whether `{{OBSIDIAN_VAULT}}/meetings/transcriptions/YYYY-MM-DD-slug.md` exists (derive the slug from the note filename). If it exists, read it in full.
-
-If the note body contains a wikilink `[[meetings/transcriptions/...]]`, use that to locate the transcription.
-
-### Step 3 — Produce the structured output
-
-Using the raw notes and (optionally) the transcription text, produce a structured markdown document with exactly these sections in this order:
-
----
-
-**Section order and rules:**
-
-#### `## Summary`
-2–4 sentences capturing the meeting's purpose, key discussion points, and outcome. Be concrete — mention names, systems, or projects if present. Do not invent information not in the notes or transcript.
-
-#### `## Decisions`
-Bullet list of firm decisions made during the meeting. Each bullet starts with the decision in the past tense.
-- If no decisions are recorded, write: `None recorded.`
-
-#### `## Action Items`
-Bullet list of tasks that need to be done after the meeting. Format each as:
-```
-- [ ] <action verb> <specific task> — <owner if mentioned>
-```
-Use `— @name` if an owner is named, omit if unknown.
-- If none, write: `None recorded.`
-
-#### `## Open Questions`
-Bullet list of unresolved questions, deferred topics, or things that need follow-up. These are things NOT decided.
-- If none, write: `None.`
-
-#### `## Raw Notes`
-The original body content verbatim, unchanged. Copy it exactly as it appeared in the input — do not edit, reformat, or summarize. This is the source of truth.
-
----
-
-**Language rule:** Write in English unless the original notes are in another language, in which case match that language throughout all sections.
-
-**Accuracy rule:** Never invent information not present in the notes or transcript. If the transcript fills in a name or detail that the notes omit, you may use it. If neither source has it, leave it out.
-
-**Wikilinks rule:** Do not modify or remove any `[[wikilinks]]` present in the raw notes — they must appear verbatim in the `## Raw Notes` section.
-
-### Step 4 — Write the enhanced note
-
-Reconstruct the file as: original YAML frontmatter + newline + structured content.
-
-The final file format:
-```
----
-<original frontmatter unchanged>
----
-
-## Summary
-...
-
-## Decisions
-...
-
-## Action Items
-...
-
-## Open Questions
-...
-
-## Raw Notes
-<original body verbatim>
-```
-
-Overwrite the original note file with this content.
-
-### Step 5 — Report to the user
-
-Output:
-- Confirmation that the note was enhanced and the path where it was saved.
-- A one-line summary of what was found (e.g. "3 action items, 1 decision, 2 open questions").
-- If the note was already enhanced, mention that it was re-enhanced.
-
-## Example
-
-**Input note** (`meetings/notes/2026-04-27-standup.md`):
-```markdown
----
-date: 2026-04-27
-attendees: [borja, alice, rob]
-tags: [meeting]
-project: infra
----
-
-[[meetings/transcriptions/2026-04-27-standup]]
-
-Discussed k8s cost spike. Rob will check PerfectScale. Alice to open ticket for node pool review. Still unclear if staging is affected.
-```
-
-**Output** (same file, overwritten):
-```markdown
----
-date: 2026-04-27
-attendees: [borja, alice, rob]
-tags: [meeting]
-project: infra
----
-
-[[meetings/transcriptions/2026-04-27-standup]]
-
-## Summary
-
-The standup focused on an unexpected cost spike in the k8s cluster. Rob will investigate whether PerfectScale is over-shrinking node pools, and Alice will open a ticket to review the node pool configuration. Staging impact remains unclear.
-
-## Decisions
-
-- Rob owns the PerfectScale investigation before the next standup.
-- A ticket will be opened for node pool review.
-
-## Action Items
-
-- [ ] Investigate PerfectScale cost impact on k8s cluster — @rob
-- [ ] Open ticket for node pool review — @alice
-
-## Open Questions
-
-- Is the cost spike also present in the staging environment?
-
-## Raw Notes
-
-[[meetings/transcriptions/2026-04-27-standup]]
-
-Discussed k8s cost spike. Rob will check PerfectScale. Alice to open ticket for node pool review. Still unclear if staging is affected.
-```
-
-## Anti-Patterns
-
-- ❌ Modifying the YAML frontmatter in any way.
-- ❌ Inventing action items, decisions, or owners not mentioned in the source material.
-- ❌ Omitting the `## Raw Notes` section — it must always be present.
-- ❌ Putting `[[wikilinks]]` in frontmatter — they belong in the body only.
-- ❌ Re-summarizing the transcript verbatim — extract meaning, not words.
-- ❌ Skipping the transcription if it exists and was auto-detected — always incorporate it.
+- `../_shared/medha-call-convention.md` — shared `medha_add` invocation shape (owner/title/description).
+- `references/section-rules.md` — per-section formatting rules, final file layout, and a full worked example.
