@@ -510,13 +510,14 @@ EOF
 # Skill selection (families)
 # ---------------------------------------------------------------------------
 
-FAMILY_ORDER=(kubernetes datadog ops productivity harness other)
+FAMILY_ORDER=(kubernetes datadog ops engineering productivity harness other)
 
 skill_family() { # $1=skill name
   case "$1" in
     k8s-*)          echo kubernetes ;;
     datadog-*)      echo datadog ;;
     create-runbook) echo ops ;;
+    repo-standards|anti-slop-writing) echo engineering ;;
     meet|capture-insights|run|second-opinion) echo productivity ;;
     stack-updater)  echo harness ;;
     *)              echo other ;;

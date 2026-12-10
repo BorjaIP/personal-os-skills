@@ -32,6 +32,10 @@ These skills are the bridge. They connect the tools I use daily (Kubernetes, Jen
 ### Ops
 - **[create-runbook](skills/create-runbook/)** — Promote related triage notes into a reusable runbook, backlink sources and flip status to resolved
 
+### Engineering
+- **[repo-standards](skills/repo-standards/)** — House rules for any repo: no comments unless asked, everything under `src/`, 300-line cap, folders by product vocabulary, and the lint or import tooling that enforces each rule in TypeScript, Python, Go and Rust
+- **[anti-slop-writing](skills/anti-slop-writing/)** — Write-time rules against AI prose for posts, READMEs, reports and tweets, plus `scripts/check_prose.py` to count the mechanical tells
+
 ### Productivity
 - **[meet](skills/meet/)** — Record meetings, transcribe with Whisper, create Obsidian notes, AI-enhance into structured reports
 - **[capture-insights](skills/capture-insights/)** — Extract durable engineering knowledge from conversations and persist it to topic notes in the Obsidian vault
@@ -165,7 +169,7 @@ When you open a repository in T3 Code for the first time, run `/sdd-init` from t
 
 > To choose harness tools and skills in one place, use `./setup.sh` (see [Setup](#setup)). `install.sh` below handles skills only.
 
-Installs the skills you choose, grouped by family (`kubernetes`, `datadog`, `ops`, `productivity`, `harness`), and integrates them with your Obsidian vault if you want. It only installs into harnesses it detects (Claude Code: `claude` or `~/.claude`; Cursor: `cursor-agent` or `~/.cursor`) and reports the ones it skips. Skills without placeholders are installed as **symlinks** (changes in the repo are reflected automatically); skills with placeholders are rendered as a **customised copy** for this machine.
+Installs the skills you choose, grouped by family (`kubernetes`, `datadog`, `ops`, `engineering`, `productivity`, `harness`), and integrates them with your Obsidian vault if you want. It only installs into harnesses it detects (Claude Code: `claude` or `~/.claude`; Cursor: `cursor-agent` or `~/.cursor`) and reports the ones it skips. Skills without placeholders are installed as **symlinks** (changes in the repo are reflected automatically); skills with placeholders are rendered as a **customised copy** for this machine.
 
 ```bash
 git clone https://github.com/<your-user>/personal-os-skills.git ~/projects/personal-os-skills
@@ -185,7 +189,7 @@ Relevant options:
 ./install.sh --reconfigure            # re-runs the prompt even if config already exists
 ./install.sh --vault ~/pkm/pkm        # non-interactive vault
 ./install.sh --ops-dir ~/pkm/pkm/ops  # non-interactive ops dir
-./install.sh --list                   # lists skills grouped by family (kubernetes, datadog, ops, productivity, harness)
+./install.sh --list                   # lists skills grouped by family (kubernetes, datadog, ops, engineering, productivity, harness)
 ./install.sh --family ops,productivity   # installs only those families
 ./install.sh --skip-family datadog,kubernetes  # installs everything except those families
 ./install.sh --skill run,meet         # installs only those skills
@@ -202,10 +206,24 @@ Default paths:
 
 - Claude Code (user scope): `~/.claude/skills/<skill>/SKILL.md`
 - Cursor (user scope):      `~/.cursor/skills/<skill>/SKILL.md`
+- Hermes Agent:             `~/.hermes/skills/personal-os/<skill>` (symlink, see below)
 - Obsidian ops tree:        `<vault>/ops/{k8s,datadog,sentry,incidents,runbooks}/`
 - Obsidian meetings tree:   `<vault>/meetings/{notes,transcriptions}/`
 - Obsidian template:        `<vault>/templates/meeting.md`
 - Raycast scripts:          `~/Library/Application Support/Raycast/scripts/`
+
+### Hermes Agent
+
+Hermes loads every directory under `~/.hermes/skills` that contains a `SKILL.md`, so the same repo can feed it with symlinks:
+
+```bash
+./install-hermes.sh                 # every skill except _shared
+./install-hermes.sh repo-standards  # only these
+./install-hermes.sh --copy          # copy instead of symlink
+./install-hermes.sh --uninstall     # remove what it installed
+```
+
+They land under `~/.hermes/skills/personal-os/`, one category for the whole collection, so the per-turn skill index stays one line per skill instead of a family tree.
 
 > **Note**: do NOT use `~/.cursor/skills-cursor/` for personal skills — that path is reserved by Cursor for automatically managed skills.
 
