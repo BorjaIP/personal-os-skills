@@ -30,6 +30,7 @@
 #   ./install.sh --family a,b          # install only these families
 #   ./install.sh --skip-family a,b     # install everything except these families
 #   ./install.sh --skip-skill x,y      # drop individual skills; persisted per machine
+#   ./install.sh --external ponytail   # third-party skills from external/catalog.tsv
 #   ./install.sh --skill x,y           # install only these skills
 #   ./install.sh --all                 # ignore the saved selection, install everything
 
@@ -75,6 +76,7 @@ CLI_OPS_DIR=""
 
 LIST_ONLY=0
 OPT_ALL=0
+OPT_EXTERNAL=""   # third-party ids from external/catalog.tsv
 OPT_FAMILIES=""
 OPT_SKIP_FAMILIES=""
 OPT_SKIP_SKILLS=""
@@ -116,6 +118,7 @@ while [[ $# -gt 0 ]]; do
     --skip-family) shift; OPT_SKIP_FAMILIES="${1:-}" ;;
     --skip-skill)  shift; OPT_SKIP_SKILLS="${OPT_SKIP_SKILLS:+$OPT_SKIP_SKILLS,}${1:-}" ;;
     --skill)       shift; OPT_SKILLS="${1:-}" ;;
+    --external)    shift; OPT_EXTERNAL="${OPT_EXTERNAL:+$OPT_EXTERNAL,}${1:-}" ;;
     -h|--help)     usage 0 ;;
     *)             err "Unknown argument: $1"; usage 1 ;;
   esac
@@ -403,8 +406,42 @@ install_skill() { # $1=src_dir $2=dest_root $3=skill_name
     run "cp -R \"$src\" \"$dest\""
     info "  + copied     $name -> $dest"
   fi
-  # Provenance marker: lets the installer remove its own copies and nothing else.
-  run "touch \"$dest/.personal-os-skill\""
+  # Provenance marker: "repo" copies are the ones prune may remove.
+  run "printf repo > \"$dest/.personal-os-skill\""
+}
+
+install_external() { # $1=id from external/catalog.tsv columns: id source skills license description skip
+  local id="$1" row src skills skip cache sha name t dest hs h sdir
+  row="$(awk -F'\t' -v id="$id" '$1==id' "$REPO_ROOT/external/catalog.tsv")"
+  if [[ -z "$row" ]]; then warn "  - external '$id' is not in external/catalog.tsv"; return; fi
+  src="$(cut -f2 <<<"$row")"; skills="$(cut -f3 <<<"$row")"; skip="$(cut -f6 <<<"$row")"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/personal-os-skills/external/$id"
+  if [[ -d "$cache/.git" ]]; then
+    run "git -C \"$cache\" fetch -q --depth 1 origin && git -C \"$cache\" reset -q --hard FETCH_HEAD"
+  else
+    run "git clone -q --depth 1 \"https://github.com/$src\" \"$cache\""
+  fi
+  sha="$(git -C "$cache" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  [[ "$skills" == "*" ]] && skills="$(cd "$cache/skills" 2>/dev/null && ls -d */ | tr -d / | paste -sd,)"
+  info "External $id ($src @ $sha): $skills"
+  for name in ${skills//,/ }; do
+    sdir="$cache/skills"; [[ -d "$sdir/$name" ]] || sdir="$cache"
+    if [[ ! -f "$sdir/$name/SKILL.md" ]]; then warn "  - $id has no skill '$name'"; continue; fi
+    for t in "${TARGETS[@]}"; do
+      dest="${t%%$'\t'*}"; hs="${t#*$'\t'}"
+      for h in ${hs//,/ }; do
+        [[ -n "$skip" ]] && in_list "$h" "$skip" && continue 2
+      done
+      if [[ -e "$dest/$name" && "$FORCE" -ne 1 ]]; then
+        warn "  - $dest/$name exists; use --force to overwrite"
+        continue
+      fi
+      run "rm -rf \"$dest/$name\""
+      run "cp -R \"$sdir/$name\" \"$dest/$name\""
+      run "printf 'external %s %s' \"$id\" \"$sha\" > \"$dest/$name/.personal-os-skill\""
+      info "  + external   $name -> $dest"
+    done
+  done
 }
 
 uninstall_skill() { # $1=dest_root $2=skill_name $3=expected_src
@@ -698,6 +735,11 @@ configure
 
 bootstrap_ops_tree
 bootstrap_meetings_tree
+
+if [[ -n "$OPT_EXTERNAL" && "$ACTION" == "install" ]]; then
+  for id in ${OPT_EXTERNAL//,/ }; do install_external "$id"; done
+  exit 0
+fi
 
 if [[ "$ACTION" == "install" ]]; then
   info "Skills to install ([x] = selected)"

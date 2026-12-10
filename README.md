@@ -4,6 +4,10 @@ A personal collection of skills for any coding agent — [Claude Code](https://d
 
 > Inspired by [ArtemXTech/personal-os-skills](https://github.com/ArtemXTech/personal-os-skills).
 
+## Third-party skills
+
+`external/catalog.tsv` is a Brewfile: one row per repository whose skills you use, with the skills to take, the license and the harnesses to leave alone. `--external <id>` clones the repo into `~/.cache/personal-os-skills/external/<id>`, copies the skills into every detected harness and writes `.personal-os-skill` with `external <id> <sha>` so provenance and version are visible. This repo never edits those skills.
+
 ## Context
 
 I'm an AI Data Platform Engineer working across DevOps, MLOps, and LLMOps. This repo works together with [**pkm**](https://github.com/BorjaIP/pkm) (my Obsidian vault / Second Brain) and [**opstoolkit**](https://github.com/BorjaIP/opstoolkit) (reusable infra templates) — skills generate artifacts, the vault captures them, and the toolkit provides the boilerplate for the infrastructure work that comes out of it.
@@ -193,6 +197,7 @@ Relevant options:
 ./install.sh --family ops,productivity   # installs only those families
 ./install.sh --skip-family datadog,kubernetes  # installs everything except those families
 ./install.sh --skip-skill meet      # drop one skill; saved per machine
+./install.sh --external ponytail    # third-party skills, from external/catalog.tsv
 ./install.sh --skill run,meet         # installs only those skills
 ./install.sh --all                    # ignores the saved selection
 ./install.sh --claude-only            # installs only into ~/.claude/skills

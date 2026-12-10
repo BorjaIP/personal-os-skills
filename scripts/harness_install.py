@@ -120,7 +120,9 @@ def installed(dest):
 
 
 def ours(dest, name):
-    return (pathlib.Path(dest) / name / MARKER).exists()
+    """Only copies this repo installed are ours; external ones say so."""
+    m = pathlib.Path(dest) / name / MARKER
+    return m.exists() and m.read_text().strip() == "repo"
 
 
 def plan():
