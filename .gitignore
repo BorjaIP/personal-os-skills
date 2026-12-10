@@ -46,3 +46,6 @@ celerybeat.pid
 .python-version
 # Local AI runtime state
 .atl/
+
+# Local task-tracking scratch, not part of the shipped repo
+odd/
