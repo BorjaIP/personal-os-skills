@@ -1,16 +1,16 @@
-# Personal OS Skills
+# bskills
 
 Skills I use every day, in one repo, installed into every agent harness on the machine.
 
 `harnesses.json` says where each harness reads skills. `install.sh` copies them there, `--diff` tells you when a copy drifts. Every install is a copy, never a symlink, so no harness depends on this repo living at a fixed path.
 
 ```bash
-git clone https://github.com/<your-user>/personal-os-skills.git ~/projects/personal-os-skills
-cd ~/projects/personal-os-skills
+git clone https://github.com/<your-user>/bskills.git ~/projects/bskills
+cd ~/projects/bskills
 ./install.sh
 ```
 
-In Claude Code it is also a plugin marketplace: `/plugin marketplace add <your-user>/personal-os-skills`.
+In Claude Code it is also a plugin marketplace: `/plugin marketplace add <your-user>/bskills`.
 
 ## Commands
 
@@ -27,7 +27,7 @@ Without a terminal it refuses to install everything: pass `--all`, `--family` or
 
 ## Per machine
 
-The selection is saved in `~/.config/personal-os-skills/skills.env`, so each machine replays its own profile. Home skips what only work needs; a bare `./install.sh` keeps it that way.
+The selection is saved in `~/.config/bskills/skills.env`, so each machine replays its own profile. Home skips what only work needs; a bare `./install.sh` keeps it that way.
 
 ```bash
 ./install.sh --skip-family kubernetes,datadog,ops --skip-skill meet
@@ -41,7 +41,7 @@ The selection is saved in `~/.config/personal-os-skills/skills.env`, so each mac
 ./install.sh --external ponytail
 ```
 
-It clones into `~/.cache/personal-os-skills/external/<id>`, copies the skills into every detected harness and stamps each copy with `external <id> <sha>`. `--prune` only removes copies marked `repo`, so third-party skills are out of its reach.
+It clones into `~/.cache/bskills/external/<id>`, copies the skills into every detected harness and stamps each copy with `external <id> <sha>`. `--prune` only removes copies marked `repo`, so third-party skills are out of its reach.
 
 ## Skills
 

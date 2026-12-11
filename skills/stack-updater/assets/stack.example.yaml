@@ -1,11 +1,11 @@
-# ~/.config/personal-os-skills/stack.yaml
+# ~/.config/bskills/stack.yaml
 # Extra items the scanner cannot auto-detect. Built-in harnesses and tools
 # (claude, codex, cursor-agent, opencode, gemini, gentle-ai, engram, ...) are
 # found by assets/scan.sh and need no entry here.
 items:
-  - name: personal-os-skills
+  - name: bskills
     kind: skill-repo            # skill-repo | plugin | mcp | cli
-    path: ~/projects/personal-os-skills
+    path: ~/projects/bskills
     update: git pull --ff-only && ./install.sh
   - name: claude-hud
     kind: plugin

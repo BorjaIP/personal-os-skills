@@ -59,7 +59,10 @@ ONLY_HARNESSES=""   # comma list from --claude-only / --pi-only / --hermes-only
 ENABLE_HARNESSES=""
 SKIP_HARNESSES=""
 
-CONFIG_DIR="$HOME/.config/personal-os-skills"
+CONFIG_DIR="$HOME/.config/bskills"
+if [ ! -d "$CONFIG_DIR" ] && [ -d "$HOME/.config/personal-os-skills" ]; then
+  mv "$HOME/.config/personal-os-skills" "$CONFIG_DIR"
+fi
 CONFIG_FILE="$CONFIG_DIR/config.env"
 
 INSTALL_CLAUDE=1
@@ -196,7 +199,7 @@ save_config() {
     return
   fi
   cat > "$CONFIG_FILE" <<EOF
-# Managed by personal-os-skills/install.sh
+# Managed by bskills/install.sh
 # Regenerate with: ./install.sh --reconfigure
 OBSIDIAN_VAULT="$OBSIDIAN_VAULT"
 OBSIDIAN_OPS_DIR="$OBSIDIAN_OPS_DIR"
@@ -415,7 +418,7 @@ install_external() { # $1=id from external/catalog.tsv columns: id source skills
   row="$(awk -F'\t' -v id="$id" '$1==id' "$REPO_ROOT/external/catalog.tsv")"
   if [[ -z "$row" ]]; then warn "  - external '$id' is not in external/catalog.tsv"; return; fi
   src="$(cut -f2 <<<"$row")"; skills="$(cut -f3 <<<"$row")"; skip="$(cut -f6 <<<"$row")"
-  cache="${XDG_CACHE_HOME:-$HOME/.cache}/personal-os-skills/external/$id"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/bskills/external/$id"
   if [[ -d "$cache/.git" ]]; then
     run "git -C \"$cache\" fetch -q --depth 1 origin && git -C \"$cache\" reset -q --hard FETCH_HEAD"
   else
@@ -546,7 +549,7 @@ tags: [ops, moc]
 # Ops / Triage Index
 
 Entry point for all ops artifacts (triage, analyses, incidents, runbooks).
-See `personal-os-skills/docs/triage-architecture.md` for the full workflow.
+See `bskills/docs/triage-architecture.md` for the full workflow.
 
 ## Recent analyses (Dataview)
 
@@ -643,7 +646,7 @@ save_skill_selection() {
     return
   fi
   mkdir -p "$CONFIG_DIR"
-  printf '# Managed by personal-os-skills/install.sh\nSKILL_FAMILIES="%s"\nSKILL_SKIP="%s"\nSKILL_SKIP_FAMILIES="%s"\n' "$SKILL_FAMILIES" "${OPT_SKIP_SKILLS:-$SKILL_SKIP}" "${OPT_SKIP_FAMILIES:-$SKILL_SKIP_FAMILIES}" > "$SKILLS_CONFIG_FILE"
+  printf '# Managed by bskills/install.sh\nSKILL_FAMILIES="%s"\nSKILL_SKIP="%s"\nSKILL_SKIP_FAMILIES="%s"\n' "$SKILL_FAMILIES" "${OPT_SKIP_SKILLS:-$SKILL_SKIP}" "${OPT_SKIP_FAMILIES:-$SKILL_SKIP_FAMILIES}" > "$SKILLS_CONFIG_FILE"
   info "Saved skill selection to $SKILLS_CONFIG_FILE"
 }
 

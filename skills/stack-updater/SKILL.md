@@ -19,7 +19,7 @@ Load when the user asks whether anything installed by this repo can be updated: 
 - Never run `sudo` or system-package commands without showing the command and getting approval.
 - Use only the updater matching the binary's `source` from `assets/scan.sh`. Never mix managers.
 - Never invent a "latest" version; report `unknown`.
-- Never touch project repositories. Write only to `~/.config/personal-os-skills/stack.yaml`, and only when the user names a new item.
+- Never touch project repositories. Write only to `~/.config/bskills/stack.yaml`, and only when the user names a new item.
 - Stay terse: no installation suggestions, no unrelated tooling.
 - Before installing anything, run `./setup.sh --list`, ask the user which tools and families they want, then run `./setup.sh --only <ids> --yes`. Never run `setup.sh`, `install.sh` or `bootstrap-harness.sh` without an explicit selection.
 
@@ -40,7 +40,7 @@ Load when the user asks whether anything installed by this repo can be updated: 
 ## Execution Steps
 
 1. Run `bash assets/scan.sh` (path relative to this skill), `gentle-ai update` when `gentle-ai` is present, and `./install-external.sh list` from the repo root.
-2. Merge extra items from `~/.config/personal-os-skills/stack.yaml` if it exists.
+2. Merge extra items from `~/.config/bskills/stack.yaml` if it exists.
 3. Build the report; consider cursor skills only if `~/.cursor` exists.
 4. Show it, then ask once: update all / pick / none. STOP and wait.
 5. Apply approved items one at a time; re-check each version.
