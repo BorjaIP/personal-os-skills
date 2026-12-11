@@ -24,7 +24,7 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SKILLS = REPO / "skills"
 REGISTRY = REPO / "harnesses.json"
-CONFIG = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", pathlib.Path.home() / ".config")) / "personal-os-skills"
+CONFIG = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", pathlib.Path.home() / ".config")) / "bskills"
 MARKER = ".personal-os-skill"
 ENABLE, SKIP, ONLY = set(), set(), set()
 
